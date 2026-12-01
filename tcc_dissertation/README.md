@@ -50,9 +50,4 @@ python3 tcc_dissertation/scripts/conferir_numeros.py
 
 ## Pendente
 
-A data da defesa e a banca ainda não foram definidas. A capa mostra só o ano, e a folha de aprovação está desligada em `monografia.tex` e em `pt/monografia.tex`.
-
-Quando houver banca:
-1. remova a linha `\renewcommand{\folhaaprovacao}{}` e a linha `\makeatletter…` logo abaixo dela;
-2. ponha `\diamesano{dia}{mês}{ano}` com a data da defesa;
-3. acrescente um `\membrobanca{nome}{instituição}` para cada membro.
+A versão PT (`pt/monografia.tex`) já tem a folha de aprovação, com a data da defesa (08/12/2026) e a banca: Prof. Dr. Bruno Luiggi Macchiavello Espinoza e Prof. Dr. Camilo Chang Dorea (CIC/UnB). A versão EN (`monografia.tex`) continua com a folha de aprovação desligada.

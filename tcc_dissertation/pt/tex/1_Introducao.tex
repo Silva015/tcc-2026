@@ -4,7 +4,7 @@
 \section{Definição do Problema}
 \label{sec_problem}
 
-As armas de fogo estão entre os instrumentos mais usados para cometer homicídios no mundo~\cite{unodc2023homicide}. Por isso, ferimentos por arma de fogo são comuns no trabalho pericial, em locais de crime e em necropsias, e os peritos precisam determinar a sua natureza. Duas perguntas são centrais: se um ferimento é de entrada ou de saída (\gls{ES}) e, nos de entrada, de que distância o disparo foi feito, a \gls{MLSD}. As respostas ajudam a reconstruir a dinâmica do crime, por exemplo para distinguir um suicídio, em que a arma costuma estar encostada, de um homicídio a distância~\cite{dimaio2015gunshot}.
+As armas de fogo estão entre os instrumentos mais usados para cometer homicídios no mundo~\cite{unodc2023homicide}. Por isso, ferimentos por arma de fogo são comuns no trabalho pericial, em locais de crime e em necropsias, e os peritos precisam determinar a sua natureza. Duas perguntas são centrais: se um ferimento é de entrada ou de saída (tarefa de \glsentrylong{ES}, E/S)\glsadd{ES}\glsunset{ES} e, nos de entrada, de que distância o disparo foi feito, a \gls{MLSD}. As respostas ajudam a reconstruir a dinâmica do crime, por exemplo para distinguir um suicídio, em que a arma costuma estar encostada, de um homicídio a distância~\cite{dimaio2015gunshot}.
 
 Em condições ideais, características como a forma e o tamanho do ferimento, a orla de escoriação e as bordas tornam relativamente fácil, para um perito humano experiente, distinguir entrada de saída. Na prática, essas características podem estar parcialmente ausentes, sobrepostas ou alteradas pela putrefação, e o calibre, a munição, o ângulo, os anteparos intermediários e a região do corpo complicam a classificação mesmo para legistas experientes. Um sistema automático que examinasse a fotografia do ferimento e indicasse as duas respostas (Figura~\ref{fig:visao_geral}) poderia servir de segunda opinião ao perito e padronizar a análise.
 
@@ -29,7 +29,12 @@ Em condições ideais, características como a forma e o tamanho do ferimento, a
 
 O aprendizado profundo transformou a análise de imagens médicas, mas o seu uso na prática forense ainda é limitado. Um dos principais obstáculos são os dados: as fotografias forenses são feitas com equipamentos diferentes, em condições variadas e na rotina dos locais de crime, o que torna a padronização impraticável e produz bases pequenas e desbalanceadas. Lira et al.~\cite{Lira2025deep} montaram a primeira grande base de fotografias reais de ferimentos por arma de fogo em locais de crime, a FDCPUnBGunshotDB, e avaliaram nela 59 arquiteturas de aprendizado profundo; a melhor nas duas tarefas foi uma rede convolucional, a ResNet-152.
 
-Este trabalho propõe e avalia a TransferKAN: a ResNet-152 pré-treinada no ImageNet, usada como extratora de características, com a sua camada final de classificação trocada por uma \gls{KAN}~\cite{liu2024kan}. As KANs são uma alternativa recente à \gls{MLP}, em que cada conexão da rede aprende uma função, em vez de um simples peso. A aposta é que essa flexibilidade ajudaria a separar classes forenses parecidas e desbalanceadas. Para saber se ajuda de fato, porém, não basta comparar a TransferKAN com os números publicados: é preciso compará-la com a mesma rede com outras cabeças, nas mesmas condições, e partir de um ponto de comparação confiável.
+Este trabalho propõe e avalia a TransferKAN: a ResNet-152 pré-treinada no ImageNet, usada como extratora de características, com a sua camada final de classificação trocada por uma \gls{KAN}~\cite{liu2024kan}. As KANs são uma alternativa recente ao \gls{MLP}, em que cada conexão da rede aprende uma função, em vez de um simples peso. Espera-se que essa flexibilidade ajude a separar classes forenses parecidas e desbalanceadas. Para verificar se isso ocorre, porém, não basta comparar a TransferKAN com os números publicados: é preciso compará-la com a mesma rede com outras cabeças, nas mesmas condições, e partir de um ponto de comparação confiável.
+
+\section{Justificativa}
+\label{sec_justificativa}
+
+Este trabalho se justifica por três razões. A primeira é pericial: as duas perguntas influenciam a reconstrução do crime, e a sua resposta depende da inspeção visual do perito, dificultada quando os vestígios estão alterados ou incompletos. A segunda é científica: as KANs foram propostas como alternativa aos perceptrons de múltiplas camadas, mas, até onde se sabe, não foram comparadas com cabeças densas em fotografias forenses reais com o extrator, a forma de treino e o número de parâmetros fixos (Capítulo~\ref{chap:related}). A terceira é metodológica: numa base pequena, desbalanceada e com várias fotografias por caso, a forma de dividir os dados pode alterar as conclusões, de modo que uma referência verificada é necessária para qualquer comparação posterior.
 
 \section{Perguntas de Pesquisa}
 \label{sec_goals}
@@ -38,18 +43,41 @@ O trabalho se organiza em torno de três \glspl{PP}, todas sobre o uso de KANs c
 \begin{itemize}
     \item \textbf{PP1:} Sobre um extrator de características pré-treinado, uma cabeça KAN classifica fotografias de ferimentos por arma de fogo melhor que as cabeças densas usuais (uma camada linear ou uma MLP), quando o extrator, a forma de treino e o número de parâmetros são os mesmos?
     \item \textbf{PP2:} A resposta à PP1 depende do tipo de função usado nas conexões da KAN, B-\en{splines} ou \en{wavelets}?
-    \item \textbf{PP3:} Hoje as duas tarefas são resolvidas por duas redes separadas. Uma única rede, com uma cabeça KAN para cada tarefa, pode substituí-las sem perder mais que uma margem pequena de desempenho, e a que custo?
+    \item \textbf{PP3:} No estudo de referência, as duas tarefas são resolvidas por duas redes separadas. Uma única rede, com uma cabeça KAN para cada tarefa, pode substituí-las sem perder mais que uma margem pequena de desempenho, e a que custo?
 \end{itemize}
 Para responder a essas perguntas, o trabalho precisa de um ponto de partida confiável. O único disponível para esta base são as tabelas de Lira et al., obtidas com uma única divisão da base em treino e teste (um \en{hold-out}). Por isso, antes do estudo das KANs, essas tabelas são reproduzidas e verificadas, inclusive quanto a fotografias de um mesmo caso aparecerem dos dois lados da divisão (Capítulo~\ref{chap:methodology}).
+
+\section{Objetivos}
+\label{sec_objetivos}
+
+O objetivo geral deste trabalho é propor a TransferKAN e avaliar, em condições controladas, o uso de KANs como camada de classificação de fotografias de ferimentos por arma de fogo, nas tarefas de entrada/saída e de distância do disparo. Os objetivos específicos são:
+\begin{enumerate}
+    \item reproduzir as tabelas de Lira et al.\ com e sem fotografias de um mesmo caso nos dois lados da divisão, para validar o ponto de partida;
+    \item especificar a arquitetura da TransferKAN, o seu treino em duas fases e a sua variante multitarefa;
+    \item comparar a cabeça KAN com cabeças densas sobre o mesmo extrator, inclusive com o mesmo número de parâmetros e com as entradas da KAN mantidas no domínio das suas \en{splines} (PP1);
+    \item comparar cabeças KAN com B-\en{splines} e com \en{wavelets} (PP2);
+    \item comparar a rede multitarefa com duas redes de tarefa única, em desempenho e em custo (PP3); e
+    \item situar a TransferKAN entre outras arquiteturas treinadas com a mesma receita.
+\end{enumerate}
+
+\section{Hipóteses}
+\label{sec:justification}
+
+A TransferKAN se apoia em duas afirmações sobre KANs usadas como cabeças de classificação. Este trabalho as trata como hipóteses, cada uma com o resultado que a sustentaria:
+\begin{itemize}
+    \item \textbf{H1, melhor discriminação.} Como as funções das arestas são aprendidas, uma cabeça KAN traçaria fronteiras de decisão mais precisas que uma cabeça MLP sobre as mesmas características, sobretudo para as classes minoritárias. Isso seria sustentado por uma área sob a curva ROC (AUC; Seção~\ref{sec:auc_background}) maior que a da melhor cabeça MLP sobre o mesmo extrator, pela regra de decisão da Seção~\ref{sec:stats} (desfecho A).
+    \item \textbf{H2, eficiência de parâmetros.} Uma cabeça KAN chegaria ao mesmo desempenho com menos parâmetros. Isso seria sustentado por uma cabeça KAN que vencesse uma cabeça MLP com o mesmo número de parâmetros. A cabeça da TransferKAN, porém, não é pequena: com 15 parâmetros por aresta, ela tem 3,94 milhões de parâmetros, 15 vezes os de uma MLP com as mesmas larguras (262.530; Seção~\ref{sec:kan_background}).
+\end{itemize}
+Para a variante multitarefa, a hipótese é mais modesta: uma rede para as duas tarefas custaria cerca de metade do par de redes sem perder mais que uma margem pequena, fixada de antemão, em nenhuma das tarefas (Seção~\ref{sec:stats}).
 
 \section{Contribuições}
 \label{sec_contributions}
 
-As contribuições desta dissertação são:
+As contribuições desta monografia são:
 \begin{itemize}
     \item \textbf{A TransferKAN.} Uma arquitetura que combina aprendizado por transferência e uma cabeça KAN para classificar ferimentos por arma de fogo, descrita em detalhe com o seu treino em duas fases e estendida às duas tarefas periciais (Capítulo~\ref{chap:solution}). A proposta foi apresentada no SIBGRAPI 2026 e aceita na ACDSA 2027.
-    \item \textbf{Uma resposta controlada sobre cabeças KAN em imagens forenses reais.} Uma avaliação em que só a cabeça muda, com KANs de B-\en{splines} e de \en{wavelets} comparadas com cabeças densas do mesmo tamanho, que mostra o que a cabeça KAN acrescenta, ou não, a um extrator pré-treinado (Capítulo~\ref{chap:results}).
-    \item \textbf{Uma rede para as duas tarefas.} Uma variante multitarefa da TransferKAN, em que um único extrator alimenta uma cabeça por tarefa. Ela troca as duas redes usadas hoje por uma só, com cerca de metade dos parâmetros e do tempo de inferência, e é comparada com o par de redes nas mesmas imagens, com uma margem de perda aceitável fixada de antemão (Seções~\ref{sec:transferkan_mt} e~\ref{sec:res_mt}).
+    \item \textbf{Uma resposta controlada sobre cabeças KAN em imagens forenses reais.} Uma avaliação em que só a cabeça muda, com KANs de B-\en{splines}, com e sem normalização das entradas, e KANs de \en{wavelets} comparadas com cabeças densas do mesmo tamanho, que mostra o que a cabeça KAN acrescenta, ou não, a um extrator pré-treinado (Capítulo~\ref{chap:results}).
+    \item \textbf{Uma rede para as duas tarefas.} Uma variante multitarefa da TransferKAN, em que um único extrator alimenta uma cabeça por tarefa. Ela troca as duas redes usadas no estudo de referência por uma só, com cerca de metade dos parâmetros e do tempo de inferência, e é comparada com o par de redes nas mesmas imagens, com uma margem de perda aceitável fixada de antemão (Seções~\ref{sec:transferkan_mt} e~\ref{sec:res_mt}).
 \end{itemize}
 Como subproduto da validação do ponto de partida, o trabalho também refaz as Tabelas~4 e~5 de Lira et al.\ com e sem fotografias do mesmo caso dos dois lados da divisão (Seção~\ref{sec:res_holdout}), o que dá às próximas pesquisas nesta base uma referência sem esse vazamento.
 

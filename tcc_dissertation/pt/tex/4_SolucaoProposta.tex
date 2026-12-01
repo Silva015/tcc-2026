@@ -1,13 +1,13 @@
 \label{chap:solution}
 
-Este capítulo apresenta a solução proposta, a TransferKAN: uma \gls{CNN} pré-treinada usada como extratora de características, seguida de uma \gls{KAN} como cabeça de classificação. O capítulo descreve a arquitetura, a forma de treiná-la, a variante que resolve as duas tarefas forenses com uma única rede e as hipóteses que motivaram a proposta. A forma de avaliá-la (o desenho experimental) fica no Capítulo~\ref{chap:methodology}.
+Este capítulo apresenta a solução proposta, a TransferKAN: uma \gls{CNN} pré-treinada usada como extratora de características, seguida de uma \gls{KAN} como cabeça de classificação. O capítulo descreve a arquitetura, a forma de treiná-la e a variante que resolve as duas tarefas forenses com uma única rede. As hipóteses que motivaram a proposta estão na Seção~\ref{sec:justification}. A forma de avaliá-la (o desenho experimental) fica no Capítulo~\ref{chap:methodology}.
 
 \section{Visão Geral e Publicações}
 \label{sec:transferkan_overview}
 
-A ideia da TransferKAN junta dois componentes apresentados no Capítulo~\ref{chap:background}. O primeiro é o aprendizado por transferência (Seção~\ref{sec:transfer_background}): uma rede treinada no ImageNet já sabe extrair, de uma fotografia qualquer, características visuais gerais, como bordas, texturas e formas, e pode ser reaproveitada numa base pequena como a de ferimentos. O segundo é a KAN (Seção~\ref{sec:kan_background}): em vez de uma camada densa com ativações fixas, a camada que leva as características às classes passa a ter uma função aprendível em cada aresta. A aposta é que essa flexibilidade ajudaria a separar classes forenses parecidas entre si e desbalanceadas, como as três distâncias do disparo.
+A ideia da TransferKAN junta dois componentes apresentados no Capítulo~\ref{chap:background}. O primeiro é o aprendizado por transferência (Seção~\ref{sec:transfer_background}): uma rede treinada no ImageNet já extrai, de uma fotografia qualquer, características visuais gerais, como bordas, texturas e formas, e pode ser reaproveitada numa base pequena como a de ferimentos. O segundo é a KAN (Seção~\ref{sec:kan_background}): em vez de uma camada densa com ativações fixas, a camada que leva as características às classes passa a ter uma função aprendível em cada aresta. Espera-se que essa flexibilidade ajude a separar classes forenses parecidas entre si e desbalanceadas, como as três distâncias do disparo.
 
-A proposta foi apresentada em dois artigos, cujas primeiras páginas estão no Anexo~\ref{chap:annex}. O primeiro é um artigo curto com pôster no \en{Workshop of Undergraduate Works} do SIBGRAPI 2026, com o título ``TransKAN: Transfer Learning and Kolmogorov Arnold Networks for Gunshot Wound Classification''; nele o modelo se chama TransKAN, e a base, GuWID. O segundo, ``Transfer Learning and Kolmogorov-Arnold Networks for Gunshot Wound Classification'', foi aceito como artigo completo na ACDSA 2027. Os dois artigos apresentam a arquitetura e a avaliam na tarefa de entrada/saída. Esta dissertação é a versão estendida da proposta. Ela detalha a arquitetura e o treino, estende a TransferKAN à distância do disparo e a uma variante multitarefa, e a avalia com um protocolo controlado, em que só a cabeça muda entre as variantes comparadas (Capítulo~\ref{chap:methodology}). Por isso, os números dos artigos não são usados aqui: todos os resultados desta dissertação vêm do protocolo do Capítulo~\ref{chap:methodology}.
+A proposta foi apresentada em dois artigos, cujas primeiras páginas estão no Anexo~\ref{chap:annex}. O primeiro é um artigo curto com pôster no \en{Workshop of Undergraduate Works} do SIBGRAPI 2026, com o título ``TransKAN: Transfer Learning and Kolmogorov Arnold Networks for Gunshot Wound Classification''; nele o modelo se chama TransKAN, e a base, GuWID. O segundo, ``Transfer Learning and Kolmogorov-Arnold Networks for Gunshot Wound Classification'', foi aceito como artigo completo na ACDSA 2027. Os dois artigos apresentam a arquitetura e a avaliam na tarefa de entrada/saída. Esta monografia é a versão estendida da proposta. Ela detalha a arquitetura e o treino, estende a TransferKAN à distância do disparo e a uma variante multitarefa, e a avalia com um protocolo controlado, em que só a cabeça muda entre as variantes comparadas (Capítulo~\ref{chap:methodology}). Por isso, os números dos artigos não são usados aqui: todos os resultados desta monografia vêm do protocolo do Capítulo~\ref{chap:methodology}.
 
 \section{A Arquitetura}
 \label{sec:transferkan_arch}
@@ -16,7 +16,7 @@ A TransferKAN tem três estágios (Figura~\ref{fig:transferkan_arch}):
 \begin{enumerate}
     \item \textbf{Extrator de características (\en{backbone}).} Uma ResNet-152~\cite{he2016resnet} com os pesos do ImageNet~\cite{deng2009imagenet} e sem a sua última camada totalmente conectada. Para uma imagem de $224 \times 224$ pixels, ela produz um vetor de 2.048 características.
     \item \textbf{Regularização.} Uma camada de \en{dropout}~\cite{srivastava2014dropout} com $p=0{,}5$ sobre esse vetor. O \en{dropout} só age durante o treino: a cada passo, zera ao acaso metade das 2.048 características, para que a cabeça não dependa de nenhuma delas isoladamente. Na avaliação, ele é desligado e todas as características passam.
-    \item \textbf{Cabeça KAN.} Uma KAN de duas camadas, $[2048, 128, K]$: 2.048 entradas, 128 nós intermediários e $K$ saídas, uma por classe ($K=2$ em entrada/saída e $K=3$ na distância do disparo). Cada aresta tem uma função aprendível formada por um termo base \gls{SiLU} e uma B-\en{spline} cúbica numa grade de 10 intervalos (Equação~\ref{eq:kan_spline}). A cabeça tem 3.936.000 parâmetros em entrada/saída e 3.937.920 na distância.
+    \item \textbf{Cabeça KAN.} Uma KAN de duas camadas, $[2048, 128, K]$: 2.048 entradas, 128 nós intermediários e $K$ saídas, uma por classe ($K=2$ em entrada/saída e $K=3$ na distância do disparo). Cada aresta tem uma função aprendível formada por um termo base \gls{SiLU} (Equação~\ref{eq:silu}) e uma B-\en{spline} cúbica numa grade de 10 intervalos (Equação~\ref{eq:kan_spline}). A cabeça tem 3.936.000 parâmetros em entrada/saída e 3.937.920 na distância.
 \end{enumerate}
 As $K$ saídas da cabeça (os \en{logits}) passam por uma \en{softmax}, que as converte em probabilidades das classes; a classe prevista é a de maior probabilidade.
 
@@ -56,15 +56,15 @@ As $K$ saídas da cabeça (os \en{logits}) passam por uma \en{softmax}, que as c
 \label{fig:transferkan_arch}
 \end{figure}
 
-\textbf{Por que a ResNet-152.} O extrator foi escolhido a partir do estudo de Lira et al.~\cite{Lira2025deep}, que avaliou 59 arquiteturas nesta mesma base: a ResNet-152 foi a melhor nas duas tarefas, nas Tabelas~4 e~5 do artigo (Seção~\ref{sec:2024_benchmark}). Partir do melhor modelo conhecido também torna a proposta fácil de testar: se a cabeça KAN ajuda, a ResNet-152 com a cabeça KAN deve superar a mesma ResNet-152 com a cabeça densa de sempre. Como a Seção~\ref{sec:res_holdout} mostra, a posição da ResNet-152 no topo das tabelas publicadas se confirma com o \en{hold-out} do artigo; se ela continua sendo a melhor quando treino e teste não compartilham casos é uma das perguntas do Capítulo~\ref{chap:results}.
+\textbf{Por que a ResNet-152.} O extrator foi escolhido a partir do estudo de Lira et al.~\cite{Lira2025deep}, que avaliou 59 arquiteturas nesta mesma base: a ResNet-152 foi a melhor nas duas tarefas, nas Tabelas~4 e~5 do artigo (Seção~\ref{sec:2024_benchmark}). Partir do melhor modelo conhecido também torna a proposta fácil de testar: se a cabeça KAN ajuda, a ResNet-152 com a cabeça KAN deve superar a mesma ResNet-152 com a cabeça densa usual. Como a Seção~\ref{sec:res_holdout} mostra, a posição da ResNet-152 no topo das tabelas publicadas se confirma com o \en{hold-out} do artigo; se ela continua sendo a melhor quando treino e teste não compartilham casos é uma das perguntas do Capítulo~\ref{chap:results}.
 
 \section{O Treino em Duas Fases}
 \label{sec:transferkan_treino}
 
-Uma cabeça nova, com pesos aleatórios, produz gradientes grandes e desorganizados no começo do treino. Se o extrator inteiro for ajustado desde o início, esses gradientes podem estragar as características que ele aprendeu no ImageNet. Por isso a TransferKAN é treinada em duas fases (Figura~\ref{fig:duas_fases}):
+Uma cabeça nova, com pesos aleatórios, produz gradientes grandes e instáveis no começo do treino. Se o extrator inteiro for ajustado desde o início, esses gradientes podem degradar as características que ele aprendeu no ImageNet. Por isso a TransferKAN é treinada em duas fases (Figura~\ref{fig:duas_fases}):
 \begin{enumerate}
     \item \textbf{Fase 1 (15 épocas).} O extrator fica congelado: os seus pesos não mudam, e só a cabeça aprende, com uma taxa de aprendizado relativamente alta ($10^{-3}$).
-    \item \textbf{Fase 2 (45 épocas).} A rede inteira é ajustada (\en{fine-tuning}), com uma taxa cem vezes menor ($10^{-5}$), para adaptar o extrator às fotografias forenses sem apagar o que ele já sabe.
+    \item \textbf{Fase 2 (45 épocas).} A rede inteira é ajustada (\en{fine-tuning}), com uma taxa cem vezes menor ($10^{-5}$), para adaptar o extrator às fotografias forenses sem perder as características já aprendidas.
 \end{enumerate}
 Os detalhes (otimizador, aumentos de dados, pesos de classe) estão na receita de treino da Seção~\ref{sec:recipe}, que é a mesma para todos os modelos comparados neste trabalho.
 
@@ -94,7 +94,7 @@ Os detalhes (otimizador, aumentos de dados, pesos de classe) estão na receita d
 \section{A Variante Multitarefa}
 \label{sec:transferkan_mt}
 
-As duas perguntas periciais, se o ferimento é de entrada ou de saída e, se for de entrada, de que distância veio o disparo, são feitas sobre as mesmas fotografias. Hoje, cada uma é respondida por uma rede própria, treinada só para ela; neste texto, essas duas redes de tarefa única são chamadas de \emph{par de redes}. Isso duplica o treino, a memória e o tempo de inferência, e ignora que as duas tarefas olham para os mesmos vestígios na pele.
+As duas perguntas periciais, se o ferimento é de entrada ou de saída e, se for de entrada, de que distância veio o disparo, são feitas sobre as mesmas fotografias. No estudo de referência, cada uma é respondida por uma rede própria, treinada só para ela; neste texto, essas duas redes de tarefa única são chamadas de \emph{par de redes}. Isso duplica o treino, a memória e o tempo de inferência, e ignora que as duas tarefas se baseiam nos mesmos vestígios na pele.
 
 A variante multitarefa da TransferKAN usa uma única ResNet-152 e um único \en{dropout} para as duas tarefas, com duas cabeças, uma por tarefa (Figura~\ref{fig:multitarefa_arch}). As duas cabeças são do mesmo tipo: duas KANs ou, para comparação, duas MLPs. A perda é a soma das perdas das duas tarefas, $L = L_{\mathrm{E/S}} + L_{\mathrm{dist}}$, e os ferimentos de saída ficam fora de $L_{\mathrm{dist}}$, porque não têm distância (Seção~\ref{sec:mt_background}). Uma única passagem da imagem pela rede dá as duas respostas.
 
@@ -129,13 +129,3 @@ A variante multitarefa da TransferKAN usa uma única ResNet-152 e um único \en{
 \caption{A variante multitarefa: uma ResNet-152 e um \en{dropout} compartilhados por duas cabeças do mesmo tipo (KAN ou MLP-128). A perda é $L = L_{\mathrm{E/S}} + L_{\mathrm{dist}}$, com os ferimentos de saída fora do termo de distância.}
 \label{fig:multitarefa_arch}
 \end{figure}
-
-\section{Hipóteses}
-\label{sec:justification}
-
-A TransferKAN se apoia em duas afirmações sobre KANs usadas como cabeças de classificação. Este trabalho as trata como hipóteses, cada uma com o resultado que a sustentaria:
-\begin{itemize}
-    \item \textbf{H1, melhor discriminação.} Como as funções das arestas são aprendidas, uma cabeça KAN traçaria fronteiras de decisão mais finas que uma cabeça MLP sobre as mesmas características, sobretudo para as classes minoritárias. Isso seria sustentado por uma AUC maior que a da melhor cabeça MLP sobre o mesmo extrator, pela regra de decisão da Seção~\ref{sec:stats} (desfecho A).
-    \item \textbf{H2, eficiência de parâmetros.} Uma cabeça KAN chegaria ao mesmo desempenho com menos parâmetros. Isso seria sustentado por uma cabeça KAN que vencesse uma cabeça MLP com o mesmo número de parâmetros. A cabeça da TransferKAN, porém, não é pequena: com 15 parâmetros por aresta, ela tem 3,94 milhões de parâmetros, 15 vezes os de uma MLP com as mesmas larguras (262.530; Seção~\ref{sec:kan_background}).
-\end{itemize}
-Para a variante multitarefa, a hipótese é mais modesta: uma rede para as duas tarefas custaria cerca de metade do par de redes sem perder mais que uma margem pequena, fixada de antemão, em nenhuma das tarefas (Seção~\ref{sec:stats}).

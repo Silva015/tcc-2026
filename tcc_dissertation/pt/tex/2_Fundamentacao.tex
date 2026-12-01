@@ -1,6 +1,6 @@
 \label{chap:background}
 
-Este capítulo apresenta a base teórica usada no resto da dissertação. Ele começa pelas duas tarefas forenses (Seção~\ref{sec:forensic_background}) e segue pelos componentes de aprendizado profundo: o neurônio artificial e a \gls{MLP}, as redes convolucionais e as arquiteturas usadas neste trabalho, o aprendizado por transferência e os \en{transformers} de visão (Seção~\ref{sec:dl_background}). Depois apresenta as \glspl{KAN}, com funções de base do tipo \en{spline} e \en{wavelet} (Seção~\ref{sec:kan_background}). Por fim, trata dos conceitos de avaliação em que as conclusões se apoiam: como dividir os dados sem vazamento, como medir o desempenho, o aprendizado multitarefa e as comparações estatísticas entre modelos (Seções~\ref{sec:leakage_background} a~\ref{sec:stats_background}).
+Este capítulo apresenta a base teórica usada no resto da monografia. Ele começa pelas duas tarefas forenses (Seção~\ref{sec:forensic_background}) e segue pelos componentes de aprendizado profundo: o neurônio artificial e a \gls{MLP}, as redes convolucionais e as arquiteturas usadas neste trabalho, o aprendizado por transferência e os \en{transformers} de visão (Seção~\ref{sec:dl_background}). Depois apresenta as \glspl{KAN}, com funções de base do tipo \en{spline} e \en{wavelet} (Seção~\ref{sec:kan_background}). Por fim, trata dos conceitos de avaliação em que as conclusões se apoiam: como dividir os dados sem vazamento, como medir o desempenho, o aprendizado multitarefa e as comparações estatísticas entre modelos (Seções~\ref{sec:leakage_background} a~\ref{sec:stats_background}).
 
 \section{Patologia Forense dos Ferimentos por Arma de Fogo}
 \label{sec:forensic_background}
@@ -67,27 +67,27 @@ O aprendizado profundo é a família de métodos de aprendizado de máquina base
 \subsection{O Neurônio Artificial e a MLP}
 \label{sec:mlp_background}
 
-Um neurônio artificial recebe um vetor de entradas $\mathbf{x} = (x_1, \ldots, x_n)$, calcula uma soma ponderada e aplica a ela uma função não linear $\sigma$, chamada de \emph{função de ativação}:
+Um neurônio artificial recebe um vetor de entradas $\mathbf{x} = (x_1, \ldots, x_n)$, calcula uma soma ponderada e aplica a ela uma função não linear $f$, chamada de \emph{função de ativação}:
 \begin{equation}
-y = \sigma\!\left(\sum_{i=1}^{n} w_i x_i + b\right),
+y = f\!\left(\sum_{i=1}^{n} w_i x_i + b\right),
 \label{eq:neuronio}
 \end{equation}
-em que os pesos $w_i$ e o viés $b$ são os parâmetros aprendidos. Uma \gls{MLP} empilha camadas desses neurônios: cada neurônio de uma camada recebe as saídas de todos os neurônios da camada anterior (Figura~\ref{fig:mlp_kan}, à esquerda). A Equação~\ref{eq:neuronio} mostra onde cada coisa fica numa MLP: o \emph{peso} é um número associado a cada aresta, e a \emph{não linearidade} é uma função fixa aplicada em cada nó. Essa distinção é o que a KAN muda (Seção~\ref{sec:kan_background}).
+em que os pesos $w_i$ e o viés $b$ são os parâmetros aprendidos. Uma \gls{MLP} empilha camadas desses neurônios: cada neurônio de uma camada recebe as saídas de todos os neurônios da camada anterior (Figura~\ref{fig:mlp_kan}, à esquerda). A Equação~\ref{eq:neuronio} evidencia que, na MLP, os parâmetros (os \emph{pesos}) ficam nas arestas e a \emph{não linearidade}, uma função fixa, nos nós. Essa distinção é o que a KAN muda (Seção~\ref{sec:kan_background}).
 
-Duas funções de ativação aparecem neste trabalho (Figura~\ref{fig:ativacoes}). A \gls{ReLU}~\cite{nair2010rectified}, $\mathrm{ReLU}(x) = \max(0, x)$, é a mais usada em redes convolucionais e nas cabeças MLP. A \gls{SiLU}~\cite{elfwing2018sigmoid} multiplica a entrada pela função sigmoide:
+Duas funções de ativação aparecem neste trabalho (Figura~\ref{fig:ativacoes}). A \gls{ReLU}~\cite{nair2010rectified}, $\mathrm{ReLU}(x) = \max(0, x)$, é a mais usada em redes convolucionais e nas cabeças MLP. A \gls{SiLU}~\cite{elfwing2018sigmoid}, multiplica a entrada pela função sigmoide $\sigma$:
 \begin{equation}
-\mathrm{SiLU}(x) = x \cdot \frac{1}{1 + e^{-x}},
+\mathrm{SiLU}(x) = x \cdot \sigma(x), \qquad \sigma(x) = \frac{1}{1 + e^{-x}},
 \label{eq:silu}
 \end{equation}
-o que dá uma curva parecida com a ReLU, mas suave e com uma pequena parte negativa. A SiLU é o termo base das arestas da KAN.
+em que $x \in \mathbb{R}$ é o valor que chega à ativação e $\sigma(x) \in (0, 1)$ é a sigmoide, que vale 1/2 em $x=0$, tende a 0 para $x$ muito negativo e a 1 para $x$ muito positivo. Assim, para $x$ grande a SiLU se comporta como a identidade e para $x$ muito negativo tende a zero, o que dá uma curva parecida com a ReLU, mas suave e com uma pequena parte negativa. A SiLU é o termo base das arestas da KAN.
 
 \begin{figure}[htpb]
 \centering
 \begin{tikzpicture}
 \begin{axis}[
     width=0.55\textwidth, height=5cm, idioma,
-    xmin=-4, xmax=4, ymin=-1, ymax=4, axis lines=middle,
-    xlabel={$x$}, ylabel={$\sigma(x)$}, xlabel style={anchor=west}, ylabel style={anchor=south},
+    xmin=-4, xmax=4, ymin=-1, ymax=4, axis lines=middle, ytick={-1,1,2,3,4},
+    xlabel={$x$}, ylabel={$f(x)$}, xlabel style={anchor=west}, ylabel style={anchor=south},
     tick label style={font=\footnotesize}, legend style={font=\footnotesize, draw=none, at={(0.03,0.97)}, anchor=north west},
     grid=major, grid style={gray!20},
 ]
@@ -101,14 +101,14 @@ o que dá uma curva parecida com a ReLU, mas suave e com uma pequena parte negat
 \label{fig:ativacoes}
 \end{figure}
 
-Para classificar em $K$ classes, a última camada tem $K$ saídas (os \en{logits}), que a função \en{softmax} converte em probabilidades: $p_k = e^{z_k} / \sum_{j=1}^{K} e^{z_j}$. O treino ajusta os parâmetros para minimizar uma função de perda, em geral a \emph{entropia cruzada} $L = -\log p_{y}$, em que $y$ é a classe verdadeira. O gradiente da perda em relação a cada parâmetro é calculado pela retropropagação~\cite{rumelhart1986learning}, e os parâmetros são atualizados por variantes da descida de gradiente, como o \gls{SGD} e o AdamW~\cite{loshchilov2019adamw}, em pequenos lotes de imagens. Uma passagem completa pelo conjunto de treino é uma \emph{época}.
+Para classificar em $K$ classes, a última camada tem $K$ saídas (os \en{logits}), que a função \en{softmax} converte em probabilidades: $p_k = e^{z_k} / \sum_{j=1}^{K} e^{z_j}$. O treino ajusta os parâmetros para minimizar uma função de perda, em geral a \emph{entropia cruzada} $L = -\log p_{y}$, em que $y$ é a classe verdadeira. O gradiente da perda em relação a cada parâmetro é calculado pela retropropagação~\cite{rumelhart1986learning}, e os parâmetros são atualizados por variantes da descida de gradiente, como a \gls{SGD}, e o AdamW~\cite{loshchilov2019adamw}, em pequenos lotes de imagens. Uma passagem completa pelo conjunto de treino é uma \emph{época}.
 
-Duas técnicas de regularização aparecem nas arquiteturas usadas aqui. O \en{dropout}~\cite{srivastava2014dropout} zera ao acaso uma fração $p$ das ativações durante o treino, o que impede a rede de depender de poucas unidades; na avaliação ele é desligado. A normalização em lote (\en{batch normalization})~\cite{ioffe2015batch} padroniza as ativações de cada camada com a média e a variância do lote, o que estabiliza e acelera o treino.
+Duas técnicas de regularização aparecem nas arquiteturas usadas aqui. O \en{dropout}~\cite{srivastava2014dropout} zera ao acaso uma fração $p$ das ativações durante o treino, o que impede a rede de depender de poucas unidades; na avaliação ele é desligado. A normalização em lote (\en{batch normalization})~\cite{ioffe2015batch} padroniza as ativações de cada camada com a média e a variância do lote, o que estabiliza e acelera o treino. A normalização de camada (\en{layer normalization})~\cite{ba2016layer} faz essa padronização em cada exemplo, com a média e a variância das suas próprias ativações, e por isso não depende do lote.
 
 \subsection{Redes Neurais Convolucionais}
 \label{sec:cnn_background}
 
-Uma imagem colorida de $224 \times 224$ pixels tem cerca de 150 mil valores. Ligar cada um deles a cada neurônio de uma MLP exigiria um número enorme de pesos e ignoraria a estrutura espacial da imagem. As \glspl{CNN}~\cite{lecun1998gradient} resolvem os dois problemas com a operação de convolução: um pequeno filtro de pesos, por exemplo de $3 \times 3$ pixels, desliza sobre a imagem e calcula, em cada posição, a soma ponderada da vizinhança. O mesmo filtro é usado em todas as posições, o que reduz muito o número de parâmetros e faz com que um padrão seja reconhecido em qualquer lugar da imagem. Cada filtro produz um \emph{mapa de características}, que indica onde o padrão aparece.
+Uma imagem colorida de $224 \times 224$ pixels tem cerca de 150 mil valores. Ligar cada um deles a cada neurônio de uma MLP exigiria um número enorme de pesos e ignoraria a estrutura espacial da imagem. As \glspl{CNN}~\cite{lecun1998gradient}, resolvem os dois problemas com a operação de convolução: um pequeno filtro de pesos, por exemplo de $3 \times 3$ pixels, desliza sobre a imagem e calcula, em cada posição, a soma ponderada da vizinhança. O mesmo filtro é usado em todas as posições, o que reduz muito o número de parâmetros e faz com que um padrão seja reconhecido em qualquer lugar da imagem. Cada filtro produz um \emph{mapa de características}, que indica onde o padrão aparece.
 
 Uma CNN empilha camadas de convolução e ativação, intercaladas com camadas de \en{pooling}, que reduzem a resolução dos mapas resumindo cada vizinhança pelo seu máximo ou pela sua média (Figura~\ref{fig:cnn}). As primeiras camadas aprendem padrões simples, como bordas e cores; as mais profundas combinam esses padrões em formas e texturas cada vez mais complexas. Ao fim, um \en{pooling} global transforma os mapas num vetor de características, e uma última camada, a \emph{cabeça}, leva esse vetor às classes.
 
@@ -148,7 +148,7 @@ Uma CNN empilha camadas de convolução e ativação, intercaladas com camadas d
 \subsection{Arquiteturas Convolucionais Usadas neste Trabalho}
 \label{sec:cnn_arquiteturas}
 
-Lira et al.~\cite{Lira2025deep} avaliaram 59 arquiteturas da biblioteca torchvision. Este trabalho usa 16 delas (Seções~\ref{sec:backbones_setup} e~\ref{sec:repro_setup}): 14 convolucionais, que representam as principais ideias de projeto de CNNs da última década, e dois \en{transformers} de visão (Seção~\ref{sec:vit_background}). A Tabela~\ref{tab:arquiteturas} resume as convolucionais, em ordem cronológica.
+Lira et al.~\cite{Lira2025deep} avaliaram 59 arquiteturas da biblioteca torchvision. Este trabalho usa 16 delas (Seções~\ref{sec:repro_setup} e~\ref{sec:backbones_setup}): 14 convolucionais, que representam as principais ideias de projeto de CNNs da última década, e dois \en{transformers} de visão (Seção~\ref{sec:vit_background}). A Tabela~\ref{tab:arquiteturas} resume as convolucionais, em ordem cronológica.
 
 \begin{table}[htpb]
 \centering
@@ -200,7 +200,7 @@ A ResNet~\cite{he2016resnet} merece mais detalhe, porque é o extrator da Transf
 
 Treinar uma CNN profunda do zero exige muitos dados: a ImageNet~\cite{deng2009imagenet}, a base mais usada para isso, tem mais de um milhão de imagens rotuladas em mil classes. Bases forenses têm alguns milhares de imagens. O aprendizado por transferência contorna essa falta: uma rede treinada na ImageNet já aprendeu a extrair características visuais gerais, e as suas primeiras camadas, que detectam bordas, cores e texturas, servem para quase qualquer fotografia~\cite{yosinski2014transferable}.
 
-Na prática, reaproveita-se o extrator de características da rede pré-treinada, o \en{backbone}, e troca-se a sua cabeça de mil classes por uma cabeça nova, com uma saída por classe da tarefa de destino (Figura~\ref{fig:transferencia}). Neste texto, \emph{cabeça} é sempre essa parte final, que leva o vetor de características às classes; em geral é uma camada linear ou uma pequena MLP. A rede é então treinada na tarefa de destino, em geral em duas etapas: primeiro com o \en{backbone} congelado, isto é, com os seus pesos fixos, para que a cabeça nova aprenda sem estragar o extrator; depois com a rede inteira ajustada a uma taxa de aprendizado pequena, o que se chama de ajuste fino (\en{fine-tuning}).
+Na prática, reaproveita-se o extrator de características da rede pré-treinada, o \en{backbone}, e troca-se a sua cabeça de mil classes por uma cabeça nova, com uma saída por classe da tarefa de destino (Figura~\ref{fig:transferencia}). Neste texto, \emph{cabeça} é sempre essa parte final, que leva o vetor de características às classes; em geral é uma camada linear ou uma pequena MLP. A rede é então treinada na tarefa de destino, em geral em duas etapas: primeiro com o \en{backbone} congelado, isto é, com os seus pesos fixos, para que a cabeça nova aprenda sem degradar as características pré-treinadas; depois com a rede inteira ajustada a uma taxa de aprendizado pequena, o que se chama de ajuste fino (\en{fine-tuning}).
 
 \begin{figure}[htpb]
 \centering
@@ -231,13 +231,13 @@ Na prática, reaproveita-se o extrator de características da rede pré-treinada
 \subsection{\texorpdfstring{\en{Transformers}}{Transformers} de Visão}
 \label{sec:vit_background}
 
-Os \en{transformers} surgiram no processamento de texto~\cite{vaswani2017attention}. O seu componente central é a \emph{autoatenção}: cada elemento de uma sequência calcula, a partir de projeções aprendidas chamadas consulta ($Q$), chave ($K$) e valor ($V$), o quanto deve olhar para cada um dos outros elementos, e combina os valores com esses pesos:
+Os \en{transformers} surgiram no processamento de texto~\cite{vaswani2017attention}. O seu componente central é a \emph{autoatenção}: cada elemento de uma sequência calcula, a partir de projeções aprendidas chamadas consulta ($Q$), chave ($K$) e valor ($V$), o peso que deve atribuir a cada um dos outros elementos, e combina os valores com esses pesos:
 \begin{equation}
 \mathrm{Atenção}(Q, K, V) = \mathrm{softmax}\!\left(\frac{Q K^{\top}}{\sqrt{d}}\right) V,
 \end{equation}
 em que $d$ é a dimensão das chaves. Ao contrário da convolução, que só combina vizinhos próximos, a atenção pode relacionar quaisquer duas partes da entrada.
 
-O \gls{ViT}~\cite{dosovitskiy2021image} aplicou essa ideia a imagens: a imagem é cortada em blocos (\en{patches}) de $16 \times 16$ pixels, cada bloco vira um vetor, e a sequência de vetores passa por camadas de \en{transformer} (Figura~\ref{fig:vit}). Duas arquiteturas avaliadas aqui derivam dessa ideia. O Swin Transformer~\cite{liu2021swin} calcula a atenção dentro de janelas locais que se deslocam de uma camada para a outra e monta uma hierarquia de resoluções, como uma CNN. O MaxViT~\cite{tu2022maxvit} combina convoluções com dois tipos de atenção, uma local, em blocos, e uma global, sobre uma grade espaçada da imagem.
+O \gls{ViT}~\cite{dosovitskiy2021image}, aplicou essa ideia a imagens: a imagem é cortada em blocos (\en{patches}) de $16 \times 16$ pixels, cada bloco é convertido num vetor, e a sequência de vetores passa por camadas de \en{transformer} (Figura~\ref{fig:vit}). Duas arquiteturas avaliadas aqui derivam dessa ideia. O Swin Transformer~\cite{liu2021swin} calcula a atenção dentro de janelas locais que se deslocam de uma camada para a outra e monta uma hierarquia de resoluções, como uma CNN. O MaxViT~\cite{tu2022maxvit} combina convoluções com dois tipos de atenção, uma local, em blocos, e uma global, sobre uma grade espaçada da imagem.
 
 \begin{figure}[htpb]
 \centering
@@ -260,7 +260,7 @@ O \gls{ViT}~\cite{dosovitskiy2021image} aplicou essa ideia a imagens: a imagem �
     \node[draw, rounded corners, thick, fill=orange!15, align=center] at (12.4,0.9) {cabeça\\(classes)};
 \end{tikzpicture}
 \end{adjustbox}
-\caption{O \en{transformer} de visão: a imagem é cortada em blocos, cada bloco vira um vetor, e a autoatenção relaciona todos os blocos entre si antes da cabeça de classificação.}
+\caption{O \en{transformer} de visão: a imagem é cortada em blocos, cada bloco é convertido num vetor, e a autoatenção relaciona todos os blocos entre si antes da cabeça de classificação.}
 \label{fig:vit}
 \end{figure}
 
@@ -273,7 +273,7 @@ O teorema da representação de Kolmogorov-Arnold~\cite{kolmogorov1957representa
 \begin{equation}
 f(x_1, \ldots, x_n) = \sum_{q=0}^{2n} \Phi_q\!\left(\sum_{p=1}^{n} \phi_{q,p}(x_p)\right),
 \end{equation}
-em que cada $\phi_{q,p}$ e cada $\Phi_q$ é uma função contínua de uma única variável. Em outras palavras, toda a ``mistura'' entre as variáveis é feita por somas; tudo o que é não linear acontece em funções de uma variável só.
+em que cada $\phi_{q,p}$ e cada $\Phi_q$ é uma função contínua de uma única variável. Em outras palavras, toda a combinação entre as variáveis é feita por somas, e toda a não linearidade fica em funções de uma única variável.
 
 As \glspl{KAN}~\cite{liu2024kan} transformam essa ideia numa camada de rede neural (Figura~\ref{fig:mlp_kan}). Numa MLP, cada aresta tem um peso, um número, e cada nó aplica uma não linearidade fixa (Equação~\ref{eq:neuronio}). Numa camada KAN é o contrário: cada aresta tem uma \emph{função} de uma variável aprendível, e o nó só soma o que chega a ele. Se a camada $l$ tem $n_l$ nós, com valores $x^{(l)}_1, \ldots, x^{(l)}_{n_l}$, o valor do nó $j$ da camada seguinte é
 \begin{equation}
@@ -291,10 +291,10 @@ em que $\phi^{(l)}_{j,i}$ é a função aprendível da aresta que liga o nó $i$
     \begin{scope}
     \node[font=\small\bfseries] at (1.6,3.6) {MLP};
     \foreach \i in {1,2,3} { \node[no, fill=gray!15] (a\i) at (0,3.0-\i*0.9) {$x_\i$}; }
-    \foreach \j in {1,2} { \node[no, fill=corA!25] (b\j) at (3.2,2.55-\j*0.9) {$\sigma$}; }
+    \foreach \j in {1,2} { \node[no, fill=corA!25] (b\j) at (3.2,2.55-\j*0.9) {$f$}; }
     \foreach \i in {1,2,3} { \foreach \j in {1,2} { \draw[->, thick, gray] (a\i) -- (b\j); } }
     \node[font=\footnotesize, gray!60!black] at (1.6,-0.35) {peso $w_{j,i}$ (número) na aresta};
-    \node[font=\footnotesize, corA!80!black] at (1.6,-0.8) {ativação $\sigma$ fixa no nó};
+    \node[font=\footnotesize, corA!80!black] at (1.6,-0.8) {ativação $f$ fixa no nó};
     \end{scope}
     % KAN
     \begin{scope}[xshift=70mm]
@@ -314,7 +314,7 @@ em que $\phi^{(l)}_{j,i}$ é a função aprendível da aresta que liga o nó $i$
     \node[font=\footnotesize] at (1.6,-0.8) {o nó só soma};
     \end{scope}
 \end{tikzpicture}
-\caption{Uma camada de MLP e uma camada de KAN com três entradas e dois nós. Na MLP, cada aresta multiplica a entrada por um peso e cada nó aplica uma ativação fixa $\sigma$. Na KAN, cada aresta aplica uma função de uma variável aprendida, $\phi_{j,i}$, e cada nó só soma.}
+\caption{Uma camada de MLP e uma camada de KAN com três entradas e dois nós. Na MLP, cada aresta multiplica a entrada por um peso e cada nó aplica uma ativação fixa $f$. Na KAN, cada aresta aplica uma função de uma variável aprendida, $\phi_{j,i}$, e cada nó só soma.}
 \label{fig:mlp_kan}
 \end{figure}
 
@@ -325,7 +325,7 @@ Para que a função de cada aresta possa ser aprendida por descida de gradiente,
 \phi(x) = w_b\,\mathrm{SiLU}(x) + w_s \sum_{m=1}^{G+k} c_m B_m(x),
 \label{eq:kan_spline}
 \end{equation}
-em que SiLU é a função da Equação~\ref{eq:silu}; $w_b$ e $w_s$ são pesos aprendidos que dosam o termo base e a \en{spline}; e $c_m$ são os coeficientes aprendidos da \en{spline}. As funções $B_m$ são B-\en{splines}~\cite{deboor1978practical}: pequenos ``morros'' polinomiais de ordem $k$, cada um diferente de zero só num trecho curto do eixo, definidos sobre uma grade de $G$ intervalos no intervalo $[-1, 1]$, estendida por $k$ intervalos de cada lado. Somando esses morros com pesos $c_m$ diferentes, obtém-se uma curva suave de forma quase qualquer. Com $G=10$ e $k=3$ (\en{splines} cúbicas) há 13 coeficientes $c_m$ por aresta, mais os pesos $w_b$ e $w_s$: 15 parâmetros por aresta. Fora da grade estendida as B-\en{splines} se anulam, e a aresta se reduz ao seu termo base.
+em que SiLU é a função da Equação~\ref{eq:silu}; $w_b$ e $w_s$ são pesos aprendidos que dosam o termo base e a \en{spline}; e $c_m$ são os coeficientes aprendidos da \en{spline}. As funções $B_m$ são B-\en{splines}~\cite{deboor1978practical}: funções polinomiais por partes de ordem $k$, cada uma diferente de zero apenas num trecho curto do eixo, definidas sobre uma grade de $G$ intervalos no intervalo $[-1, 1]$, estendida por $k$ intervalos de cada lado. Somando essas funções com pesos $c_m$ diferentes, obtém-se uma curva suave de forma quase qualquer. Com $G=10$ e $k=3$ (\en{splines} cúbicas) há 13 coeficientes $c_m$ por aresta, mais os pesos $w_b$ e $w_s$: 15 parâmetros por aresta. Fora da grade estendida as B-\en{splines} se anulam, e a aresta se reduz ao seu termo base.
 
 A contagem de parâmetros importa para as conclusões deste trabalho. O artigo da KAN mostra que KANs pequenas podem ser mais eficientes em parâmetros que MLPs em tarefas científicas e simbólicas~\cite{liu2024kan}. Como cabeça de classificação sobre 2.048 características, porém, uma KAN é grande, porque cada aresta tem 15 parâmetros em vez de um: a cabeça $[2048, 128, 2]$ tem $15 \times (2048 \times 128 + 128 \times 2) = 3.936.000$ parâmetros, enquanto uma MLP com as mesmas larguras tem 262.530. Saber se uma cabeça KAN é mais eficiente é, portanto, uma questão empírica, testada neste trabalho contra MLPs do mesmo tamanho.
 
@@ -395,7 +395,7 @@ Estratificar e agrupar são operações diferentes, e confundi-las pode produzir
 \section{Métricas de Classificação}
 \label{sec:auc_background}
 
-Numa tarefa binária, cada predição cai numa de quatro situações, organizadas na \emph{matriz de confusão} (Figura~\ref{fig:confusao}): verdadeiro positivo (VP), falso positivo (FP), falso negativo (FN) e verdadeiro negativo (VN). A partir dela se definem a acurácia, $(\mathrm{VP}+\mathrm{VN})/n$, a fração de acertos; a precisão, $\mathrm{VP}/(\mathrm{VP}+\mathrm{FP})$, a fração dos positivos previstos que são de fato positivos; a revocação ou sensibilidade, $\mathrm{VP}/(\mathrm{VP}+\mathrm{FN})$, a fração dos positivos encontrados; a especificidade, $\mathrm{VN}/(\mathrm{VN}+\mathrm{FP})$, a revocação dos negativos; e o F1, a média harmônica entre precisão e revocação. Com mais de duas classes, cada métrica é calculada para cada classe contra as demais e depois resumida: a média \emph{macro} dá o mesmo peso a todas as classes, a média \emph{ponderada} pesa cada classe pelo seu número de exemplos, e a média \emph{micro} soma os acertos e erros de todas as classes antes de calcular a métrica. A acurácia balanceada é a revocação macro. Com classes desbalanceadas, a acurácia engana: um modelo que sempre prevê a classe majoritária tem acurácia alta e revocação nula nas demais classes. Por isso, as métricas macro são as mais informativas aqui.
+Numa tarefa binária, cada predição cai numa de quatro situações, organizadas na \emph{matriz de confusão} (Figura~\ref{fig:confusao}): verdadeiro positivo (VP), falso positivo (FP), falso negativo (FN) e verdadeiro negativo (VN). A partir dela se definem a acurácia, $(\mathrm{VP}+\mathrm{VN})/n$, a fração de acertos; a precisão, $\mathrm{VP}/(\mathrm{VP}+\mathrm{FP})$, a fração dos positivos previstos que são de fato positivos; a revocação ou sensibilidade, $\mathrm{VP}/(\mathrm{VP}+\mathrm{FN})$, a fração dos positivos encontrados; a especificidade, $\mathrm{VN}/(\mathrm{VN}+\mathrm{FP})$, a revocação dos negativos; e o F1, a média harmônica entre precisão e revocação. Com mais de duas classes, cada métrica é calculada para cada classe contra as demais e depois resumida: a média \emph{macro} dá o mesmo peso a todas as classes, a média \emph{ponderada} pesa cada classe pelo seu número de exemplos, e a média \emph{micro} soma os acertos e erros de todas as classes antes de calcular a métrica. A acurácia balanceada é a revocação macro. Com classes desbalanceadas, a acurácia é enganosa: um modelo que sempre prevê a classe majoritária tem acurácia alta e revocação nula nas demais classes. Por isso, as métricas macro são as mais informativas aqui.
 
 \begin{figure}[htpb]
 \centering
@@ -412,7 +412,7 @@ Numa tarefa binária, cada predição cai numa de quatro situações, organizada
 \label{fig:confusao}
 \end{figure}
 
-Essas métricas dependem de um limiar de decisão: o modelo prevê o positivo quando a probabilidade prevista passa de, por exemplo, 0,5. A curva \gls{ROC} elimina essa dependência: ela traça a taxa de verdadeiros positivos (a sensibilidade) contra a taxa de falsos positivos (um menos a especificidade) à medida que o limiar varia de 1 a 0 (Figura~\ref{fig:roc_auc}). A \gls{AUC}~\cite{fawcett2006roc} é a área sob essa curva. Ela é igual à probabilidade de que um exemplo positivo escolhido ao acaso receba uma probabilidade maior que um negativo escolhido ao acaso: vale 1 para um modelo que ordena todos os exemplos corretamente e 0,5 para um modelo que ordena ao acaso. Com mais de duas classes, a AUC macro um-contra-o-resto é a média das AUC de cada classe contra as demais.
+Essas métricas dependem de um limiar de decisão: o modelo prevê o positivo quando a probabilidade prevista passa de, por exemplo, 0,5. A curva \gls{ROC}, elimina essa dependência: ela traça a taxa de verdadeiros positivos (a sensibilidade) contra a taxa de falsos positivos (um menos a especificidade) à medida que o limiar varia de 1 a 0 (Figura~\ref{fig:roc_auc}). A área sob a curva ROC (AUC, do inglês \en{area under the curve})\glsadd{AUC}\glsunset{AUC}~\cite{fawcett2006roc}, resume a curva num número entre 0 e 1. Ela é igual à probabilidade de que um exemplo positivo escolhido ao acaso receba uma probabilidade maior que um negativo escolhido ao acaso: vale 1 para um modelo que ordena todos os exemplos corretamente e 0,5 para um modelo que ordena ao acaso. Com mais de duas classes, a AUC macro um-contra-o-resto é a média das AUC de cada classe contra as demais.
 
 \begin{figure}[htpb]
 \centering
@@ -441,7 +441,7 @@ Se a AUC é calculada a partir das classes previstas, e não das probabilidades,
 \begin{equation}
 \mathrm{AUC}_c = \frac{\mathrm{sensibilidade} + \mathrm{especificidade}}{2},
 \end{equation}
-que no caso binário é igual à acurácia balanceada e à revocação macro. A AUC$_c$ depende do limiar e costuma ser bem menor que a AUC das probabilidades do mesmo modelo; um modelo que prevê sempre a mesma classe tem AUC$_c$ de exatamente 0,5. Nesta dissertação, quando se escreve só ``AUC'', trata-se da AUC calculada das probabilidades previstas; a versão calculada das classes previstas aparece sempre marcada como AUC$_c$, e é usada só para comparar com as tabelas de Lira et al., que a relatam (Seção~\ref{sec:lira_particao}).
+que no caso binário é igual à acurácia balanceada e à revocação macro. A AUC$_c$ depende do limiar e costuma ser bem menor que a AUC das probabilidades do mesmo modelo; um modelo que prevê sempre a mesma classe tem AUC$_c$ de exatamente 0,5. Nesta monografia, quando se escreve só ``AUC'', trata-se da AUC calculada das probabilidades previstas; a versão calculada das classes previstas aparece sempre marcada como AUC$_c$, e é usada só para comparar com as tabelas de Lira et al., que a relatam (Seção~\ref{sec:lira_particao}).
 
 \section{Aprendizado Multitarefa}
 \label{sec:mt_background}
