@@ -1,0 +1,25 @@
+% Gerado por tcc_dissertation/scripts/gerar_tabelas.py a partir de resultados/. Não edite à mão.
+\begin{table}[!htbp]
+\centering
+\caption{\EP{Contrasts of the heads with normalised inputs on the pooled out-of-fold predictions; 95\% CI from a paired case-level bootstrap (2,000 resamples).}{Contrastes das cabeças com entradas normalizadas ($\Delta$ = primeira $-$ segunda) nas predições fora da dobra (probabilidades médias das sementes 42--44); IC 95\% por \en{bootstrap} pareado de casos (2.000 reamostragens). Vence: dobras em que a primeira cabeça tem a AUC maior. Desfecho pela regra da Seção~\ref{sec:stats}.}}
+\label{tab:contrastes_kan_norm}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lllcccl}
+\toprule
+\EP{Task}{Tarefa} & \EP{Contrast}{Contraste} & \EP{Role}{Papel} & $\Delta$AUC [\EP{95\% CI}{IC 95\%}] & $\Delta$F1 [\EP{95\% CI}{IC 95\%}] & \EP{Wins}{Vence} & \EP{Outcome}{Desfecho} \\
+\midrule
+E/S & KN $-$ (c) & \EP{primary}{primário} & $-\dec{0.002}$ [$-\dec{0.006}$\EP{,}{;} $+\dec{0.001}$] & $+\dec{0.001}$ [$-\dec{0.010}$\EP{,}{;} $+\dec{0.011}$] & 2/5 & B \\
+E/S & KN $-$ (d) & \EP{secondary}{secundário} & $-\dec{0.001}$ [$-\dec{0.005}$\EP{,}{;} $+\dec{0.003}$] & $-\dec{0.002}$ [$-\dec{0.012}$\EP{,}{;} $+\dec{0.008}$] & 2/5 & B \\
+E/S & KN $-$ CN & \EP{secondary}{secundário} & $-\dec{0.002}$ [$-\dec{0.005}$\EP{,}{;} $+\dec{0.0003}$] & $+\dec{0.001}$ [$-\dec{0.005}$\EP{,}{;} $+\dec{0.007}$] & 2/5 & B \\
+E/S & CN $-$ (c) & \EP{descriptive}{descritivo} & $-\dec{0.0002}$ [$-\dec{0.003}$\EP{,}{;} $+\dec{0.003}$] & $+\dec{0.0004}$ [$-\dec{0.010}$\EP{,}{;} $+\dec{0.010}$] & 2/5 & B \\
+\midrule
+MLSD & KN $-$ (c) & \EP{primary}{primário} & $+\dec{0.005}$ [$-\dec{0.019}$\EP{,}{;} $+\dec{0.031}$] & $+\dec{0.002}$ [$-\dec{0.021}$\EP{,}{;} $+\dec{0.029}$] & 3/5 & B \\
+MLSD & KN $-$ (d) & \EP{secondary}{secundário} & $+\dec{0.017}$ [$-\dec{0.009}$\EP{,}{;} $+\dec{0.044}$] & $+\dec{0.005}$ [$-\dec{0.018}$\EP{,}{;} $+\dec{0.030}$] & 4/5 & B \\
+MLSD & KN $-$ CN & \EP{secondary}{secundário} & $-\dec{0.009}$ [$-\dec{0.019}$\EP{,}{;} $+\dec{0.002}$] & $+\dec{0.014}$ [$-\dec{0.006}$\EP{,}{;} $+\dec{0.032}$] & 1/5 & B \\
+MLSD & CN $-$ (c) & \EP{descriptive}{descritivo} & $+\dec{0.014}$ [$-\dec{0.006}$\EP{,}{;} $+\dec{0.033}$] & $-\dec{0.012}$ [$-\dec{0.044}$\EP{,}{;} $+\dec{0.023}$] & 5/5 & B \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

@@ -55,6 +55,8 @@ LISTA_BRANCA = {
     "0.2": "aumento de dados (ColorJitter, std do GaussNoise, p)", "0.44": "std máx. do GaussNoise",
     "0.05": "shift do ShiftScaleRotate e matiz do ColorJitter", "0.1": "escala do ShiftScaleRotate; ruído ~0,1 min",
     "0.3": "p do CLAHE e da elástica", "2.0": "clip do CLAHE", "2.0.8": "versão da Albumentations",
+    "0.15.0": "versão da skorch (original)", "1.4.0": "versão da skorch (usada)",
+    "0.12.0": "versão da imbalanced-learn (original)", "0.14.2": "versão da imbalanced-learn (usada)",
     "0.2.0": "versão do scikit-multilearn", "1.0.0": "versão do protocolo", "1.3": "MNASNet 1.3",
     "1.0": "SqueezeNet 1.0", "0.02": "margem de não inferioridade (pré-registrada)",
     "0.015": "critério da ponte AMP (|ΔAUC| <= 0,015)", "0.80": "limite de sanidade da acurácia (P2)",
@@ -258,7 +260,7 @@ def main():
     TODO_PT += " " + " ".join(normalizar(so_ingles(open(a).read()).replace("{,}", ","), "pt")
                               for a in sorted(glob.glob(os.path.join(TCC, "comum", "tabelas", "*.tex"))))
     for cap, tipo, valor, rotulo in lista:
-        for rel, lingua in ((PARES[cap][0], "en"), (PARES[cap][1], "pt")):
+        for rel, lingua in (((PARES[cap][0], "en"), (PARES[cap][1], "pt")) if cap is not None else (("pt/tex/6_Resultados.tex", "pt"),)):
             if EN_CONGELADO and rel.startswith("pt/") and rel.endswith(("resumo.tex", "abstract.tex")):
                 continue  # o resumo PT novo é propositalmente menos específico (pedido do orientador)
             if rel.endswith("abstract.tex"):
@@ -322,6 +324,7 @@ def afirmacoes():
     js = lambda n: json.load(open(os.path.join(RES, n)))
     A = []
     add = lambda cap, tipo, v, r: A.append((cap, tipo, v, r))
+    add_pt = lambda tipo, v, r: A.append((None, tipo, v, r))  # só na versão PT (a EN está congelada)
 
     # vazamento
     tv = {(r["tarefa"], r["config"]): r for r in ler("tabela_vazamento.csv")}
@@ -377,6 +380,24 @@ def afirmacoes():
     g = {(r["tarefa"], r["cabeca"], r["camada"]): r for r in dg}
     for chave in (("es", "d", "kan0"), ("es", "d", "kan1"), ("es", "e", "kan1")):
         add(C6, "faixa:pct0", (float(g[chave]["min"]), float(g[chave]["max"])), f"grade {chave} (faixa)")
+
+    # entradas normalizadas (KN, CN)
+    kn = js("decisao_kan_normalizada.json")["contrastes"]
+    for k, c in kn.items():
+        if "CN_vs" in k and c["tarefa"] == "es":
+            continue
+        s = lambda v: "s3n" if v < 0 else "s3"
+        add_pt(s(c["delta_auc_oof"]), c["delta_auc_oof"], f"ΔAUC {k}")
+        for v in c["ic95_auc"]:
+            add_pt(s(v), v, f"IC {k}")
+    for r in ler("tabela_kan_normalizada.csv"):
+        if r["id"] in ("KN", "CN"):
+            for m in ("acc", "auc"):
+                add_pt("f3", float(r[m + "_media"]), f"{m} {r['tarefa']} {r['id']}")
+    for r in ler("grade_kan_normalizada.csv"):
+        if r["id"] == "d" and r["camada"] == "kan1":
+            for g_ in ("base", "estendida"):
+                add_pt("faixa:pct0", (float(r[g_ + "_min"]), float(r[g_ + "_max"])), f"grade {g_} {r['tarefa']}")
 
     # backbones
     for cfg, rot in (("swin_b__linear", "Swin-B"), ("maxvit_t__linear", "MaxViT-T"), ("efficientnet_v2_l__linear", "EffV2-L"),

@@ -1,0 +1,31 @@
+% Gerado por tcc_dissertation/scripts/gerar_tabelas.py a partir de resultados/. Não edite à mão.
+\begin{table}[!htbp]
+\centering
+\caption{\EP{Heads with and without input normalisation on the same ResNet-152 and recipe. Mean $\pm$ s.d.\ across folds (each fold averaged over the three seeds).}{Cabeças com e sem normalização das entradas, sobre a mesma ResNet-152 e com a mesma receita. Média $\pm$ dp entre as cinco dobras (cada dobra é a média das sementes 42--44); acurácia, acurácia balanceada (Bal.), F1 macro e AUC.}}
+\label{tab:kan_norm}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{llcccc}
+\toprule
+Id & \EP{Head}{Cabeça} & Acc & Bal. & F1 & AUC \\
+\midrule
+\multicolumn{6}{l}{\textbf{\EP{Entry/exit}{Entrada/saída}}} \\
+(a) & Linear & $\dec{0.846} \pm \dec{0.008}$ & $\dec{0.814} \pm \dec{0.012}$ & $\dec{0.805} \pm \dec{0.012}$ & $\dec{0.904} \pm \dec{0.013}$ \\
+(b) & MLP-128 & $\dec{0.846} \pm \dec{0.011}$ & $\dec{0.815} \pm \dec{0.015}$ & $\dec{0.806} \pm \dec{0.015}$ & $\dec{0.905} \pm \dec{0.014}$ \\
+(c) & \EP{MLP, matched to (d)}{MLP isoparamétrica} & $\dec{0.846} \pm \dec{0.009}$ & $\dec{0.817} \pm \dec{0.012}$ & $\dec{0.807} \pm \dec{0.013}$ & $\dec{0.906} \pm \dec{0.014}$ \\
+(d) & \EP{Spline KAN = TransferKAN}{KAN \en{spline} = TransferKAN} & $\dec{0.846} \pm \dec{0.010}$ & $\dec{0.816} \pm \dec{0.015}$ & $\dec{0.806} \pm \dec{0.013}$ & $\dec{0.905} \pm \dec{0.013}$ \\
+KN & \EP{KAN, normalised inputs}{KAN com entradas normalizadas} & $\dec{0.839} \pm \dec{0.014}$ & $\dec{0.825} \pm \dec{0.011}$ & $\dec{0.804} \pm \dec{0.018}$ & $\dec{0.905} \pm \dec{0.014}$ \\
+CN & \EP{MLP, matched to (d), normalised inputs}{MLP isoparamétrica com entradas normalizadas} & $\dec{0.843} \pm \dec{0.011}$ & $\dec{0.827} \pm \dec{0.013}$ & $\dec{0.808} \pm \dec{0.015}$ & $\dec{0.906} \pm \dec{0.014}$ \\
+\midrule
+\multicolumn{6}{l}{\textbf{\EP{Shooting distance}{Distância do disparo}}} \\
+(a) & Linear & $\dec{0.815} \pm \dec{0.014}$ & $\dec{0.524} \pm \dec{0.077}$ & $\dec{0.488} \pm \dec{0.056}$ & $\dec{0.785} \pm \dec{0.087}$ \\
+(b) & MLP-128 & $\dec{0.813} \pm \dec{0.013}$ & $\dec{0.520} \pm \dec{0.072}$ & $\dec{0.482} \pm \dec{0.050}$ & $\dec{0.802} \pm \dec{0.062}$ \\
+(c) & \EP{MLP, matched to (d)}{MLP isoparamétrica} & $\dec{0.821} \pm \dec{0.017}$ & $\dec{0.510} \pm \dec{0.064}$ & $\dec{0.480} \pm \dec{0.050}$ & $\dec{0.807} \pm \dec{0.055}$ \\
+(d) & \EP{Spline KAN = TransferKAN}{KAN \en{spline} = TransferKAN} & $\dec{0.813} \pm \dec{0.017}$ & $\dec{0.515} \pm \dec{0.069}$ & $\dec{0.477} \pm \dec{0.045}$ & $\dec{0.798} \pm \dec{0.058}$ \\
+KN & \EP{KAN, normalised inputs}{KAN com entradas normalizadas} & $\dec{0.811} \pm \dec{0.018}$ & $\dec{0.532} \pm \dec{0.070}$ & $\dec{0.491} \pm \dec{0.043}$ & $\dec{0.825} \pm \dec{0.049}$ \\
+CN & \EP{MLP, matched to (d), normalised inputs}{MLP isoparamétrica com entradas normalizadas} & $\dec{0.783} \pm \dec{0.018}$ & $\dec{0.550} \pm \dec{0.081}$ & $\dec{0.484} \pm \dec{0.045}$ & $\dec{0.829} \pm \dec{0.045}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

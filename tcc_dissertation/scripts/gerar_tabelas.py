@@ -150,6 +150,8 @@ def t_cabecas():
         "c": (EP("MLP, matched to (d)", "MLP isoparamétrica"), "$[2048, 1919, K]$, ReLU"),
         "d": (EP("Spline KAN = TransferKAN", "KAN spline = TransferKAN"), "$[2048, 128, K]$, $G=10$, $k=3$"),
         "e": ("KAN-8", "$[2048, 8, 2]$, $G=10$, $k=3$"),
+        "KN": (EP("KAN, normalised inputs", "KAN com entradas normalizadas"), "$[2048, 128, K]$, $G=10$, $k=3$"),
+        "CN": (EP("MLP (c), normalised inputs", "MLP (c) com entradas normalizadas"), "$[2048, 1919, K]$, ReLU"),
         "W1": (EP("Wav-KAN, Mexican hat", "Wav-KAN, chapéu mexicano"), "$[2048, 128, K]$"),
         "W2": (EP("Wav-KAN, Mexican hat", "Wav-KAN, chapéu mexicano"), "$[2048, 32, K]$"),
         "W3": ("Wav-KAN, DoG", "$[2048, 128, 2]$"),
@@ -161,12 +163,19 @@ def t_cabecas():
         "c": EP("same budget as (d)", "mesmo orçamento de (d)"), "d": EP("object of study", "objeto de estudo"),
         "e": EP("sensitivity", "sensibilidade"), "W1": EP("topology of (d)", "topologia de (d)"),
         "W2": EP("same budget as (b)", "mesmo orçamento de (b)"), "W3": EP("sensitivity", "sensibilidade"),
+        "KN": EP("input domain", "domínio das entradas"), "CN": EP("control for KN", "controle de KN"),
         "W4": EP("sensitivity", "sensibilidade"), "W5": EP("same budget as (d)", "mesmo orçamento de (d)"),
     }
     sem = js("decisao_wavkan.json")["sementes_por_config"]
     linhas = []
-    for i in ["a", "b", "c", "d", "e", "W1", "W2", "W3", "W4", "W5"]:
-        if i == "e":
+    sem_kn = {(r["tarefa"], r["id"]): r["sementes"] for r in ler("tabela_kan_normalizada.csv")}
+    for i in ["a", "b", "c", "d", "e", "KN", "CN", "W1", "W2", "W3", "W4", "W5"]:
+        if i in ("KN", "CN"):   # sem parâmetros na normalização: os mesmos de (d) e de (c)
+            assert sem_kn["es", i] == sem_kn["dist", i] == "3"
+            base = {"KN": "d", "CN": "c"}[i]
+            p_es, p_d = milhar(tw[base]["params_cabeca"]), milhar(twd[base]["params_cabeca"])
+            s_es = s_d = "42--44"
+        elif i == "e":
             p_es = milhar(round(float(tf["resnet152__kan_pequena"]["params_cabeca_M"]) * 1e6))
             s_es, p_d, s_d = "42", "---", "---"
         else:
@@ -422,6 +431,53 @@ def t_contrastes_wavkan():
            [f"{EP('Task', 'Tarefa')} & {EP('Contrast', 'Contraste')} & {EP('Role', 'Papel')} & "
             f"{EP('Seeds', 'Sementes')} & $\\Delta$AUC [IC 95\\%] & $\\Delta$F1 [IC 95\\%] & "
             f"{EP('Wins', 'Vence')} & {EP('Outcome', 'Desfecho')} \\\\".replace("[IC 95\\%]", f"[{EP('95\\% CI', 'IC 95\\%')}]")],
+           linhas, larga=True, espaco="3pt")
+
+
+def t_kan_norm():
+    nomes = {"a": "Linear", "b": "MLP-128", "c": EP("MLP, matched to (d)", "MLP isoparamétrica"),
+             "d": EP("Spline KAN = TransferKAN", "KAN spline = TransferKAN"),
+             "KN": EP("KAN, normalised inputs", "KAN com entradas normalizadas"),
+             "CN": EP("MLP, matched to (d), normalised inputs", "MLP isoparamétrica com entradas normalizadas")}
+    linhas, ant = [], None
+    for r in ler("tabela_kan_normalizada.csv"):
+        if r["tarefa"] != ant:
+            if ant:
+                linhas.append("\\midrule")
+            tit = EP("Entry/exit", "Entrada/saída") if r["tarefa"] == "es" else EP("Shooting distance", "Distância do disparo")
+            linhas.append(f"\\multicolumn{{6}}{{l}}{{\\textbf{{{tit}}}}} \\\\")
+            ant = r["tarefa"]
+        i = r["id"]
+        v = [f"${float(r[m + '_media']):.3f} \\pm {float(r[m + '_dp']):.3f}$" for m in ("acc", "acc_balanceada", "f1_macro", "auc")]
+        linhas.append(f"{f'({i})' if len(i) == 1 else i} & {nomes[i]} & " + " & ".join(v))
+    tabela("tab_kan_norm",
+           "Heads with and without input normalisation on the same ResNet-152 and recipe. Mean $\\pm$ s.d.\\ across folds "
+           "(each fold averaged over the three seeds).",
+           "Cabeças com e sem normalização das entradas, sobre a mesma ResNet-152 e com a mesma receita. Média $\\pm$ dp entre as "
+           "cinco dobras (cada dobra é a média das sementes 42--44); acurácia, acurácia balanceada (Bal.), F1 macro e AUC.",
+           "tab:kan_norm", "llcccc",
+           [f"Id & {EP('Head', 'Cabeça')} & Acc & Bal. & F1 & AUC \\\\"], linhas, larga=True, espaco="3pt")
+    papeis = {"primário": EP("primary", "primário"), "secundário": EP("secondary", "secundário"),
+              "descritivo": EP("descriptive", "descritivo")}
+    linhas, ant = [], None
+    for c in js("decisao_kan_normalizada.json")["contrastes"].values():
+        if ant and c["tarefa"] != ant:
+            linhas.append("\\midrule")
+        ant = c["tarefa"]
+        b = f"({c['b']})" if len(c["b"]) == 1 else c["b"]
+        linhas.append(f"{'E/S' if ant == 'es' else 'MLSD'} & {c['a']} $-$ {b} & {papeis[c['papel']]} & "
+                      f"{sinal(c['delta_auc_oof'])} {ic(*c['ic95_auc'])} & {sinal(c['delta_f1_oof'])} {ic(*c['ic95_f1'])} & "
+                      f"{c['dobras_a_vence']}/{c['n_dobras']} & {c['desfecho']}")
+    ci = EP("95\\% CI", "IC 95\\%")
+    tabela("tab_contrastes_kan_norm",
+           "Contrasts of the heads with normalised inputs on the pooled out-of-fold predictions; 95\\% CI from a paired "
+           "case-level bootstrap (2,000 resamples).",
+           "Contrastes das cabeças com entradas normalizadas ($\\Delta$ = primeira $-$ segunda) nas predições fora da dobra "
+           "(probabilidades médias das sementes 42--44); IC 95\\% por bootstrap pareado de casos (2.000 reamostragens). Vence: dobras "
+           "em que a primeira cabeça tem a AUC maior. Desfecho pela regra da Seção~\\ref{sec:stats}.",
+           "tab:contrastes_kan_norm", "lllcccl",
+           [f"{EP('Task', 'Tarefa')} & {EP('Contrast', 'Contraste')} & {EP('Role', 'Papel')} & $\\Delta$AUC [{ci}] & "
+            f"$\\Delta$F1 [{ci}] & {EP('Wins', 'Vence')} & {EP('Outcome', 'Desfecho')} \\\\"],
            linhas, larga=True, espaco="3pt")
 
 
@@ -785,6 +841,7 @@ if __name__ == "__main__":
     t_wavkan("es")
     t_wavkan("dist")
     t_contrastes_wavkan()
+    t_kan_norm()
     t_multitarefa()
     t_contrastes_mt()
     t_mmw("es")
